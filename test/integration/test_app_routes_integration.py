@@ -17,26 +17,26 @@ class TestAppRoutesIntegration:
 
         assert actual.status_code == 200
 
-    @patch('svc.endpoints.app_routes.app_controller.confirm_registration')
-    def test_confirm_registration__should_return_success(self, mock_confirm):
-        mock_confirm.return_value = self.FAKE_API_KEY
+    @patch('svc.endpoints.app_routes.generate_api_key')
+    def test_confirm_registration__should_return_success(self, mock_generate):
+        mock_generate.return_value = self.FAKE_API_KEY
 
         actual = self.TEST_CLIENT.post('/register')
 
         assert actual.status_code == 200
 
-    @patch('svc.endpoints.app_routes.app_controller.confirm_registration')
-    def test_confirm_registration__should_return_api_key_in_json_response(self, mock_confirm):
-        mock_confirm.return_value = self.FAKE_API_KEY
+    @patch('svc.endpoints.app_routes.generate_api_key')
+    def test_confirm_registration__should_return_api_key_in_json_response(self, mock_generate):
+        mock_generate.return_value = self.FAKE_API_KEY
 
         actual = self.TEST_CLIENT.post('/register')
 
         result = json.loads(actual.data)
         assert result['api_key'] == self.FAKE_API_KEY
 
-    @patch('svc.endpoints.app_routes.app_controller.confirm_registration')
-    def test_confirm_registration__should_return_conflict_when_already_paired(self, mock_confirm):
-        mock_confirm.side_effect = Conflict()
+    @patch('svc.endpoints.app_routes.generate_api_key')
+    def test_confirm_registration__should_return_conflict_when_already_paired(self, mock_generate):
+        mock_generate.side_effect = Conflict()
 
         actual = self.TEST_CLIENT.post('/register')
 

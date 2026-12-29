@@ -3,7 +3,7 @@ import json
 from flask import Blueprint, Response
 
 from svc.constants.home_automation import Mime
-from svc.controllers import app_controller
+from svc.utilities.api_key_utils import generate_api_key
 
 
 APP_BLUEPRINT = Blueprint('app_blueprint', __name__)
@@ -16,5 +16,5 @@ def get_health():
 
 @APP_BLUEPRINT.route('/register', methods=['POST'])
 def confirm_registration():
-    api_key = app_controller.confirm_registration()
+    api_key = generate_api_key()
     return Response(json.dumps({'api_key': api_key}), status=200, mimetype=Mime.JSON)
