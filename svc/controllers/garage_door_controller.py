@@ -1,25 +1,10 @@
-import json
-
-from werkzeug.exceptions import BadRequest
-
 from svc.config.door_events import DoorEvents
 from svc.constants.home_automation import Garage
-from svc.models.status import GarageStatus, GarageCoordinates, GarageDoorStatus, AllGarageStatus
-from svc.models.update import GarageUpdate
+from svc.models.status import GarageCoordinates, GarageDoorStatus, AllGarageStatus
 from svc.utilities import gpio_utils
 from svc.utilities import file_utils
 from svc.utilities import schedule_utils
 from svc.utilities.api_key_utils import validate_api_key
-
-
-def get_status(api_key, garage_id):
-    validate_api_key(api_key)
-    coordinates = gpio_utils.get_garage_coordinates()
-    door_open = gpio_utils.is_garage_open(garage_id)
-    duration = file_utils.get_door_duration(garage_id)
-    coordinates = GarageCoordinates(coordinates.latitude, coordinates.longitude)
-
-    return GarageStatus(garageId=garage_id, isGarageOpen=door_open, coordinates=coordinates, duration=duration)
 
 
 def get_all_statuses(api_key):
@@ -30,22 +15,6 @@ def get_all_statuses(api_key):
 def stream_statuses(api_key):
     validate_api_key(api_key)
     return _status_stream()
-
-
-def update_door_state(api_key: str, garage_id: str, request):
-    validate_api_key(api_key)
-    request_body = json.loads(request.decode('UTF-8'))
-    try:
-        status = gpio_utils.set_garage_door(garage_id, request_body['open'])
-    except KeyError:
-        raise BadRequest
-
-    return GarageUpdate(isGarageOpen=status)
-
-
-def toggle_door(api_key, garage_id):
-    validate_api_key(api_key)
-    gpio_utils.toggle_garage_door(garage_id)
 
 
 def cancel_schedule(api_key, garage_id):

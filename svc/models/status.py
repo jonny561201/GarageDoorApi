@@ -17,15 +17,6 @@ class GarageCoordinates:
 
 @dataclass_json
 @dataclass
-class GarageStatus:
-    garageId: str
-    isGarageOpen: bool
-    duration: datetime = field(metadata=_ISO_DATETIME)
-    coordinates: GarageCoordinates
-
-
-@dataclass_json
-@dataclass
 class GarageDoorStatus:
     garageId: str
     isGarageOpen: bool
