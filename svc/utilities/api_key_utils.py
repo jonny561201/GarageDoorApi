@@ -15,5 +15,5 @@ def generate_api_key():
 
 def validate_api_key(api_key):
     valid_key = get_api_key()
-    if valid_key is None or api_key != valid_key:
+    if valid_key is None or api_key is None or not secrets.compare_digest(api_key, valid_key):
         raise Unauthorized()
