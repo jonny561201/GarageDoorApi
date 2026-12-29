@@ -2,62 +2,76 @@ import os
 
 from mock import patch
 
-from svc.config.settings_state import Settings, Queue
+from svc.config.settings_state import Settings, Queue, Coordinates
+
+
+@patch.dict(os.environ, {'PYTHON_ENVIRONMENT': 'development'})
+class TestSettingsLoading:
+
+    def test_settings__should_load_environment_from_settings_file(self):
+        assert Settings._decorated().environment == 'dev'
+
+    def test_settings__should_load_garage_file_from_settings_file(self):
+        assert Settings._decorated().garage_file == 'temperatureFile.json'
+
+    def test_settings__should_load_queue_settings_from_settings_file(self):
+        assert Settings._decorated().Queue.vhost == 'home-automation-dev'
 
 
 class TestSettingsState:
-    COORDINATES = {'latitude': 40.123, 'longitude': -93.123}
-    VALUES = {'GarageFile': 'other_file.json', 'JwtSecret': 'other_secret', 'Environment': 'test', 'ApiKeyFile': 'test.json'}
-    QUEUE = {'Host': 'test_host', 'Port': 1234, 'VHost': 'test_vhost', 'Exchange': 'test_exchange'}
-
-    def setup_method(self):
-        self.SETTINGS = Settings.get_instance()
-        self.SETTINGS._settings = self.VALUES
-        self.SETTINGS.Coordinates._settings = self.COORDINATES
-        self.SETTINGS.Queue._settings = self.QUEUE
+    VALUES = {'GarageFile': 'other_file.json', 'Environment': 'test', 'ApiKeyFile': 'test.json'}
 
     def test_environment__should_return(self):
-        assert self.SETTINGS.environment == self.VALUES['Environment']
+        with patch.object(Settings.get_instance(), '_settings', self.VALUES):
+            assert Settings.get_instance().environment == self.VALUES['Environment']
 
     def test_environment__should_default_to_local(self):
-        self.SETTINGS._settings = {}
-        assert self.SETTINGS.environment == 'local'
-
-    def test_coordinates__should_return(self):
-        assert self.SETTINGS.Coordinates.latitude == self.COORDINATES['latitude']
-        assert self.SETTINGS.Coordinates.longitude == self.COORDINATES['longitude']
-
-    def test_coordinates__should_default_when_settings_not_provided(self):
-        self.SETTINGS.Coordinates._settings = {}
-        assert self.SETTINGS.Coordinates.latitude == 41.621191
-        assert self.SETTINGS.Coordinates.longitude == -93.831609
+        with patch.object(Settings.get_instance(), '_settings', {}):
+            assert Settings.get_instance().environment == 'local'
 
     def test_garage_file__should_return(self):
-        assert self.SETTINGS.garage_file == self.VALUES['GarageFile']
+        with patch.object(Settings.get_instance(), '_settings', self.VALUES):
+            assert Settings.get_instance().garage_file == self.VALUES['GarageFile']
+
+    def test_garage_file__should_provide_default(self):
+        with patch.object(Settings.get_instance(), '_settings', {}):
+            assert Settings.get_instance().garage_file == 'garageStatus.json'
 
     def test_api_key_file__should_return(self):
-        assert self.SETTINGS.api_key_file == self.VALUES['ApiKeyFile']
+        with patch.object(Settings.get_instance(), '_settings', self.VALUES):
+            assert Settings.get_instance().api_key_file == self.VALUES['ApiKeyFile']
 
-    def test_file_name__should_provide_default(self):
-        self.SETTINGS._settings = {}
-        assert self.SETTINGS.garage_file == 'garageStatus.json'
 
-    def test_queue_host__should_return(self):
-        assert self.SETTINGS.Queue.host == self.QUEUE['Host']
+class TestCoordinates:
+    COORDINATES = {'Coordinates': {'latitude': 40.123, 'longitude': -93.123}}
 
-    def test_queue_vhost__should_return(self):
-        assert self.SETTINGS.Queue.vhost == self.QUEUE['VHost']
+    def test_coordinates__should_return(self):
+        coordinates = Coordinates(self.COORDINATES)
 
-    def test_queue_port__should_return(self):
-        assert self.SETTINGS.Queue.port == self.QUEUE['Port']
+        assert coordinates.latitude == 40.123
+        assert coordinates.longitude == -93.123
 
-    def test_queue_exchange__should_return(self):
-        assert self.SETTINGS.Queue.exchange == self.QUEUE['Exchange']
+    def test_coordinates__should_default_when_settings_not_provided(self):
+        coordinates = Coordinates({})
 
+        assert coordinates.latitude == 41.621191
+        assert coordinates.longitude == -93.831609
 
 
 class TestQueueSettings:
-    SETTINGS = {'Queue': {'User': 'file_user', 'Password': 'file_password'}}
+    SETTINGS = {'Queue': {'User': 'file_user', 'Password': 'file_password', 'Host': 'test_host', 'Port': 1234, 'VHost': 'test_vhost', 'Exchange': 'test_exchange'}}
+
+    def test_queue_host__should_return(self):
+        assert Queue(self.SETTINGS).host == 'test_host'
+
+    def test_queue_vhost__should_return(self):
+        assert Queue(self.SETTINGS).vhost == 'test_vhost'
+
+    def test_queue_port__should_return(self):
+        assert Queue(self.SETTINGS).port == 1234
+
+    def test_queue_exchange__should_return(self):
+        assert Queue(self.SETTINGS).exchange == 'test_exchange'
 
     @patch.dict(os.environ, {'QUEUE_USER_NAME': 'env_user'})
     def test_user_name__should_use_env_var_when_present(self):

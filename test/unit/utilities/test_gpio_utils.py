@@ -8,13 +8,11 @@ from svc.utilities.gpio_utils import get_garage_coordinates, set_garage_door, is
 
 
 def test_get_garage_coordinates__should_return_settings_coords():
-    instance = Settings.get_instance()
-    instance.Coordinates._settings = {'latitude': 10.0, 'longitude': 20.0}
+    with patch.dict(Settings.get_instance().Coordinates._settings, {'latitude': 10.0, 'longitude': 20.0}):
+        actual = get_garage_coordinates()
 
-    actual = get_garage_coordinates()
-
-    assert actual.latitude == 10.0
-    assert actual.longitude == 20.0
+        assert actual.latitude == 10.0
+        assert actual.longitude == 20.0
 
 
 @patch('svc.utilities.gpio_utils.toggle_garage_door')
