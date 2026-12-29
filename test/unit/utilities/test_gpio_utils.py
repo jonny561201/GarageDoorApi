@@ -1,6 +1,8 @@
 import sys
 
+import pytest
 from mock import patch, Mock, call
+from werkzeug.exceptions import BadRequest
 
 from svc.config.settings_state import Settings
 from svc.constants.home_automation import Garage
@@ -97,3 +99,27 @@ class TestGpioHardware:
             toggle_garage_door('2')
 
         assert self.mock_gpio.output.call_args_list == [call(Garage.SECOND_UPDATE_PIN, self.mock_gpio.HIGH), call(Garage.SECOND_UPDATE_PIN, self.mock_gpio.LOW)]
+
+    def test_toggle_garage_door__should_raise_bad_request_for_unknown_door(self, mock_time):
+        with patch.dict(Settings.get_instance()._settings, {'Environment': 'prod'}):
+            with pytest.raises(BadRequest):
+                toggle_garage_door('7')
+
+        self.mock_gpio.output.assert_not_called()
+
+    def test_toggle_garage_door__should_raise_bad_request_for_unknown_door_when_local(self, mock_time):
+        with patch.dict(Settings.get_instance()._settings, {'Environment': 'local'}):
+            with pytest.raises(BadRequest):
+                toggle_garage_door('7')
+
+    def test_is_garage_open__should_raise_bad_request_for_unknown_door(self, mock_time):
+        with patch.dict(Settings.get_instance()._settings, {'Environment': 'prod'}):
+            with pytest.raises(BadRequest):
+                is_garage_open('7')
+
+        self.mock_gpio.input.assert_not_called()
+
+    def test_is_garage_open__should_raise_bad_request_for_unknown_door_when_local(self, mock_time):
+        with patch.dict(Settings.get_instance()._settings, {'Environment': 'local'}):
+            with pytest.raises(BadRequest):
+                is_garage_open('7')
