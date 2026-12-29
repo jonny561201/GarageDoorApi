@@ -1,3 +1,7 @@
+import os
+
+from mock import patch
+
 from svc.config.settings_state import Settings, Queue
 
 
@@ -55,18 +59,18 @@ class TestSettingsState:
 class TestQueueSettings:
     SETTINGS = {'Queue': {'User': 'file_user', 'Password': 'file_password'}}
 
-    def test_user_name__should_use_env_var_when_present(self, monkeypatch):
-        monkeypatch.setenv('QUEUE_USER_NAME', 'env_user')
+    @patch.dict(os.environ, {'QUEUE_USER_NAME': 'env_user'})
+    def test_user_name__should_use_env_var_when_present(self):
         assert Queue(self.SETTINGS).user_name == 'env_user'
 
-    def test_user_name__should_use_settings_file_when_env_var_missing(self, monkeypatch):
-        monkeypatch.delenv('QUEUE_USER_NAME', raising=False)
+    @patch.dict(os.environ, {}, clear=True)
+    def test_user_name__should_use_settings_file_when_env_var_missing(self):
         assert Queue(self.SETTINGS).user_name == 'file_user'
 
-    def test_password__should_use_env_var_when_present(self, monkeypatch):
-        monkeypatch.setenv('QUEUE_PASSWORD', 'env_password')
+    @patch.dict(os.environ, {'QUEUE_PASSWORD': 'env_password'})
+    def test_password__should_use_env_var_when_present(self):
         assert Queue(self.SETTINGS).password == 'env_password'
 
-    def test_password__should_use_settings_file_when_env_var_missing(self, monkeypatch):
-        monkeypatch.delenv('QUEUE_PASSWORD', raising=False)
+    @patch.dict(os.environ, {}, clear=True)
+    def test_password__should_use_settings_file_when_env_var_missing(self):
         assert Queue(self.SETTINGS).password == 'file_password'
