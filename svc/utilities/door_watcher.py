@@ -27,5 +27,8 @@ def poll_doors(previous_states):
 def _watch_doors():
     states = {}
     while True:
-        states = poll_doors(states)
+        try:
+            states = poll_doors(states)
+        except Exception:
+            pass
         time.sleep(Garage.WATCH_INTERVAL_SECONDS)

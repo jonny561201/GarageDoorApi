@@ -1,6 +1,7 @@
+import pytest
 from mock import patch
 
-from svc.utilities.door_watcher import poll_doors, start_door_watcher
+from svc.utilities.door_watcher import poll_doors, start_door_watcher, _watch_doors
 
 
 @patch('svc.utilities.door_watcher.DoorEvents')
@@ -52,3 +53,28 @@ def test_start_door_watcher__should_start_daemon_thread(mock_thread):
 
     assert mock_thread.call_args.kwargs['daemon'] is True
     mock_thread.return_value.start.assert_called_once()
+
+
+@patch('svc.utilities.door_watcher.time')
+@patch('svc.utilities.door_watcher.poll_doors')
+def test_watch_doors__should_keep_polling_after_poll_fails(mock_poll, mock_time):
+    mock_poll.side_effect = [Exception('bad read'), {'1': True, '2': False}]
+    mock_time.sleep.side_effect = [None, StopIteration()]
+
+    with pytest.raises(StopIteration):
+        _watch_doors()
+
+    assert mock_poll.call_count == 2
+
+
+@patch('svc.utilities.door_watcher.time')
+@patch('svc.utilities.door_watcher.poll_doors')
+def test_watch_doors__should_keep_previous_states_when_poll_fails(mock_poll, mock_time):
+    states = {'1': True, '2': False}
+    mock_poll.side_effect = [states, Exception('bad read'), states]
+    mock_time.sleep.side_effect = [None, None, StopIteration()]
+
+    with pytest.raises(StopIteration):
+        _watch_doors()
+
+    assert mock_poll.call_args_list[2].args[0] == states
