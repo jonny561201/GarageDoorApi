@@ -16,6 +16,8 @@ class MdnsRegistration:
     def register(self):
         print('registering Mdns Registration')
         ip_address = _get_local_ip()
+        if ip_address is None:
+            return
         self._service_info = ServiceInfo(
             type_=self.SERVICE_TYPE,
             name=self.SERVICE_NAME,
@@ -44,4 +46,4 @@ def _get_local_ip():
         sock.close()
         return ip
     except OSError:
-        return '127.0.0.1'
+        return None
